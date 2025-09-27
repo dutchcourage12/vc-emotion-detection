@@ -87,34 +87,50 @@ def evaluate_model(clf, X_test: np.ndarray, y_test: np.ndarray) -> dict:
         raise
 
 
-def save_metrics(metrics: dict, output_path: str = "metrics.json") -> None:
-    """Save metrics dictionary to a JSON file."""
+def save_metrics(metrics: dict, output_path: str = "reports/metrics.json") -> None:
     try:
-        with open(output_path, "w") as file:
-            json.dump(metrics, file, indent=4)
+        dir_ = os.path.dirname(output_path)
+        if dir_:
+            os.makedirs(dir_, exist_ok=True)
+        with open(output_path, "w") as f:
+            json.dump(metrics, f, indent=4)
         logger.info(f"Metrics saved to {output_path}")
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to save metrics")
         raise
 
 
-# ---------- Pipeline ---------- #
-def main():
-    try:
-        model_path = "model.pkl"
-        test_path = "./data/features/test_bow.csv"
 
+# ---------- Pipeline ---------- #
+def main() -> None:
+    try:
+        logger.info("Starting model evaluation pipeline...")
+
+        # Paths expected by dvc.yaml
+        model_path = os.path.join("models", "model.pkl")
+        test_path  = os.path.join("data", "features", "test_bow.csv")
+
+        # Load artifacts
         clf = load_model(model_path)
         X_test, y_test = load_test_data(test_path)
+        logger.debug(f"Loaded test data: X_test={X_test.shape}, y_test={y_test.shape}")
 
+        # Evaluate
         metrics = evaluate_model(clf, X_test, y_test)
-        save_metrics(metrics, "metrics.json")
 
-        logger.info("Evaluation pipeline executed successfully.")
-        print("Evaluation completed. Metrics saved to metrics.json")
+        # Ensure reports/ exists and save metrics there
+        reports_dir = "reports"
+        os.makedirs(reports_dir, exist_ok=True)
+        metrics_path = os.path.join(reports_dir, "metrics.json")
+        save_metrics(metrics, metrics_path)
+
+        logger.info(f"Evaluation pipeline executed successfully. Metrics saved to {metrics_path}")
+        print("Evaluation completed. Metrics saved to reports/metrics.json")
+
     except Exception as e:
         logger.exception("Evaluation pipeline failed")
         print(f"Pipeline failed: {e}")
+
 
 
 if __name__ == "__main__":

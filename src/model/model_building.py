@@ -103,15 +103,22 @@ def model_fit(X_train: np.ndarray, y_train: np.ndarray, params: dict):
         raise
 
 
-def save_model(clf, model_path: str = "model.pkl") -> None:
-    """Save trained model to pickle"""
+def save_model(clf, model_dir: str = "models", model_name: str = "model.pkl") -> str:
+    """Save trained model into models/ directory as model.pkl."""
     try:
+        # ensure models/ directory exists
+        os.makedirs(model_dir, exist_ok=True)
+
+        # full path = models/model.pkl
+        model_path = os.path.join(model_dir, model_name)
+
         with open(model_path, "wb") as f:
             pickle.dump(clf, f)
-        logger.info(f"Model saved successfully at {model_path}")
+
+        print(f"Model saved successfully at {model_path}")
+        return model_path
     except Exception as e:
-        logger.exception("Failed to save model")
-        raise
+        raise RuntimeError(f"Failed to save model: {e}")
 
 
 # --- Main entrypoint ---
@@ -122,7 +129,8 @@ def main() -> None:
         X_train, y_train = separate_xy(train_data)
 
         clf = model_fit(X_train, y_train, params)
-        save_model(clf, "model.pkl")
+        save_model(clf, model_dir="models", model_name="model.pkl")
+
 
         logger.info("Pipeline executed successfully.")
 
